@@ -1,5 +1,57 @@
 [
   {
+    "id": "umami",
+    "title": "UMAMI",
+    "year": 2026,
+    "cover": "img/albums/umami.jpg",
+    "songs": [
+      {
+        "title": " 抹茶日和",
+        "translation": "Perfect Matcha Day"
+      },
+      {
+        "title": "えぇ どうも ",
+        "translation": "Edomo"
+      },
+      {
+        "title": "命短し対する乙女よ",
+        "translation": "Life Is Short, O Brave Girl"
+      },
+      {
+        "title": "かるガルEveryday!!",
+        "translation": "Karu Garu Everyday!!"
+      },
+      {
+        "title": " 5 No No 食わず嫌い",
+        "translation": "No No Kuwazu Girai"
+      },
+      {
+        "title": "うまうま☆パラダイス",
+        "translation": "Uma Uma Paradise"
+      },
+      {
+        "title": "バリバリBuddy",
+        "translation": "Bari Bari Buddy"
+      },
+      {
+        "title": "Hyper OMUSUBI物語",
+        "translation": "Hyper OMUSUBI Story"
+      },
+      {
+        "title": "ミッドナイトBLAST",
+        "translation": "MIDNIGHT BLAST"
+      },
+      {
+        "title": "おいしいサバイバー",
+        "translation": "Tasty Survivor"
+      },
+      {
+        "title": "ビビビ！",
+        "translation": "BBB!"
+      }
+    ]
+  },
+  {
     "id": "crash-over",
     "title": "CRASH OVER",
     "year": 2017,
