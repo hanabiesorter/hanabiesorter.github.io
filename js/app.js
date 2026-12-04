@@ -1,6 +1,5 @@
 import { ALBUMS, buildSongList } from "./songlist.js";
 import { SongSort } from "./sort.js";
-import * as htmlToImage from "./vendor/html-to-image.js";
 
 const els = {
   phaseSelect: document.getElementById("phase-select"),
@@ -20,28 +19,19 @@ const els = {
   podium: document.getElementById("podium"),
   resultsList: document.getElementById("resultsList"),
   resultsCard: document.getElementById("resultsCard"),
-  viewToggle: document.querySelector("#phase-results .view-toggle"),
+  viewToggle: document.querySelector("#phase-results .btn-group"),
   sortToggle: document.getElementById("sortToggle"),
   selectionCount: document.getElementById("selectionCount"),
-  rawTextBtn: document.getElementById("rawTextBtn"),
-  exportImgBtn: document.getElementById("exportImgBtn"),
   restartBtn: document.getElementById("restartBtn"),
-  rawDialog: document.getElementById("rawDialog"),
-  rawText: document.getElementById("rawText"),
-  copyBtn: document.getElementById("copyBtn"),
-  closeDialogBtn: document.getElementById("closeDialogBtn"),
 };
 
 let sort = null;
 let albumSort = "desc";
 
 const SINGLES = ALBUMS.filter((a) => a.isSingle);
-const COVERS = ALBUMS.filter((a) => a.isCover);
-const REGULAR_ALBUMS = ALBUMS.filter((a) => !a.isSingle && !a.isCover);
+const REGULAR_ALBUMS = ALBUMS.filter((a) => !a.isSingle);
 const SINGLES_TILE_ID = "__singles__";
-const COVERS_TILE_ID = "__covers__";
 
-// Synthetic tiles that bundle all singles / covers. Always pinned to the end of the grid.
 const SINGLES_TILE =
   SINGLES.length === 0
     ? null
@@ -51,33 +41,16 @@ const SINGLES_TILE =
         cover: "img/bandphoto.jpg",
         songs: SINGLES.flatMap((s) => s.songs),
       };
-const COVERS_TILE =
-  COVERS.length === 0
-    ? null
-    : {
-        id: COVERS_TILE_ID,
-        title: "Covers",
-        cover: "img/bandphoto.jpg",
-        songs: COVERS.flatMap((s) => s.songs),
-      };
 
 function gridEntries() {
   const albums = albumSort === "desc" ? [...REGULAR_ALBUMS].reverse() : REGULAR_ALBUMS;
-  return [
-    ...albums,
-    SINGLES_TILE,
-    COVERS_TILE,
-  ].filter(Boolean);
+  return SINGLES_TILE ? [...albums, SINGLES_TILE] : [...albums];
 }
 
 function showPhase(name) {
   els.phaseSelect.hidden = name !== "select";
   els.phaseSort.hidden = name !== "sort";
   els.phaseResults.hidden = name !== "results";
-}
-
-function escapeHTML(s) {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
 
 function fullSongTitle(item) {
@@ -94,104 +67,63 @@ function renderAlbumGrid() {
 
   for (const entry of gridEntries()) {
     const wrap = document.createElement("div");
-    wrap.className = "album-card-wrap";
+    wrap.className = "col";
+
+    const card = document.createElement("div");
+    card.className = "card bg-dark border-secondary text-start";
 
     const label = document.createElement("label");
-    label.className = "album-card";
+    label.className = "d-flex flex-column position-relative text-start";
 
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.name = "album";
     cb.value = entry.id;
     cb.checked = prevChecked.has(entry.id) ? prevChecked.get(entry.id) : true;
-    if (!cb.checked) label.classList.add("album-card--off");
+    cb.className = "form-check-input position-absolute m-2";
+    if (!cb.checked) card.classList.add("opacity-50");
 
     const img = document.createElement("img");
     img.src = entry.cover;
     img.alt = entry.title;
-    img.loading = "lazy";
+    img.className = "object-fit-cover";
+    const imageRatio = document.createElement("div");
+    imageRatio.className = "ratio ratio-1x1";
+    imageRatio.appendChild(img);
 
-    const meta = document.createElement("div");
-    meta.className = "album-card__meta";
+    const albumInfo = document.createElement("div");
+    albumInfo.className = "p-3 text-start";
 
-    const title = document.createElement("span");
-    title.className = "album-card__title";
-    title.textContent = entry.title;
-    meta.append(title);
+    const albumTitle = document.createElement("span");
+    albumTitle.className = "d-block text-white fw-semibold mb-1";
+    albumTitle.textContent = entry.title;
+    albumInfo.append(albumTitle);
 
-    const subParts = [];
-    if (entry.year != null) subParts.push(String(entry.year));
+    const albumMetadata = [];
+    if (entry.year != null) albumMetadata.push(String(entry.year));
     const songCount = entry.songs?.length ?? entry.songCount ?? 0;
-    if (songCount > 0) subParts.push(songCount === 1 ? "1 song" : `${songCount} songs`);
-    if (subParts.length > 0) {
-      const sub = document.createElement("span");
-      sub.className = "album-card__year";
-      sub.textContent = subParts.join(" · ");
-      meta.append(sub);
+    if (songCount > 0) albumMetadata.push(songCount === 1 ? "1 song" : `${songCount} songs`);
+    if (albumMetadata.length > 0) {
+      const text = document.createElement("span");
+      text.className = "d-block text-secondary small";
+      text.textContent = albumMetadata.join(" · ");
+      albumInfo.append(text);
     }
 
     cb.addEventListener("change", () => {
-      label.classList.toggle("album-card--off", !cb.checked);
+      card.classList.toggle("opacity-50", !cb.checked);
       updateSelectAllLabel();
       updateSelectionCount();
     });
 
-    label.append(cb, img, meta);
-    wrap.appendChild(label);
-
-    if (Array.isArray(entry.songs) && entry.songs.length > 0) {
-      const popover = document.createElement("div");
-      popover.className = "album-card__popover";
-      popover.setAttribute("aria-hidden", "true");
-
-      const heading = document.createElement("div");
-      heading.className = "album-card__popover-title";
-      heading.textContent = entry.title;
-      popover.appendChild(heading);
-
-      const ol = document.createElement("ol");
-      for (const song of entry.songs) {
-        const li = document.createElement("li");
-        const container = document.createElement("div");
-        container.className = "album-card__popover-song";
-
-        const main = document.createElement("span");
-        main.className = "album-card__popover-song-main";
-        main.textContent = song.title;
-        container.appendChild(main);
-
-        if (song.translation) {
-          const sub = document.createElement("span");
-          sub.className = "album-card__popover-song-sub";
-          sub.textContent = song.translation;
-          container.appendChild(sub);
-        }
-
-        li.appendChild(container);
-        ol.appendChild(li);
-      }
-      popover.appendChild(ol);
-      wrap.appendChild(popover);
-    }
+    label.append(cb, imageRatio, albumInfo);
+    card.appendChild(label);
+    wrap.appendChild(card);
 
     els.albumGrid.appendChild(wrap);
   }
 
-  updatePopoverSides();
   updateSelectionCount();
-}
-
-function updatePopoverSides() {
-  const viewportCenter = window.innerWidth / 2;
-  for (const wrap of els.albumGrid.querySelectorAll(".album-card-wrap")) {
-    const rect = wrap.getBoundingClientRect();
-    const wrapCenter = rect.left + rect.width / 2;
-    if (wrapCenter > viewportCenter) {
-      wrap.dataset.side = "right";
-    } else {
-      delete wrap.dataset.side;
-    }
-  }
 }
 
 function updateSelectAllLabel() {
@@ -205,8 +137,6 @@ function selectedAlbumIds() {
   for (const c of els.albumGrid.querySelectorAll('input[name="album"]:checked')) {
     if (c.value === SINGLES_TILE_ID) {
       for (const s of SINGLES) ids.add(s.id);
-    } else if (c.value === COVERS_TILE_ID) {
-      for (const s of COVERS) ids.add(s.id);
     } else {
       ids.add(c.value);
     }
@@ -232,18 +162,19 @@ function setupSelectionPhase() {
     const next = !allChecked;
     for (const cb of checkboxes) {
       cb.checked = next;
-      cb.closest(".album-card").classList.toggle("album-card--off", !next);
+      cb.closest(".card").classList.toggle("opacity-50", !next);
     }
     updateSelectAllLabel();
     updateSelectionCount();
   });
 
   els.sortToggle.addEventListener("click", (e) => {
-    const btn = e.target.closest(".view-toggle__btn");
+    const btn = e.target.closest("[data-sort]");
     if (!btn || btn.dataset.sort === albumSort) return;
-    for (const b of els.sortToggle.querySelectorAll(".view-toggle__btn")) {
+    for (const b of els.sortToggle.querySelectorAll("[data-sort]")) {
       const active = b === btn;
-      b.classList.toggle("is-active", active);
+      b.classList.toggle("btn-primary", active);
+      b.classList.toggle("btn-outline-secondary", !active);
       b.setAttribute("aria-pressed", String(active));
     }
     albumSort = btn.dataset.sort;
@@ -262,7 +193,7 @@ function startSorting() {
 
   const songs = buildSongList(selected);
   if (songs.length < 2) {
-    alert("Need at least two songs to sort. Pick more albums.");
+    alert("Need at least two songs to start.");
     return;
   }
 
@@ -276,19 +207,21 @@ function cardContent(card, item) {
   const img = document.createElement("img");
   img.src = item.album.cover;
   img.alt = item.album.title;
-  img.className = "card__img";
+  img.className = "card-img-top object-fit-cover mx-auto";
+  img.width = 240;
+  img.height = 240;
   const text = document.createElement("div");
-  text.className = "card__text";
+  text.className = "card-body d-flex flex-column gap-1 text-center";
   const title = document.createElement("span");
-  title.className = "card__title";
+  title.className = "card-title fs-5 text-white";
   title.textContent = item.title;
   text.append(title);
   const translation = document.createElement("span");
-  translation.className = "card__translation";
+  translation.className = "text-secondary small";
   translation.textContent = item.translation || " ";
   text.append(translation);
   const album = document.createElement("span");
-  album.className = "card__album";
+  album.className = "text-secondary small";
   album.textContent = item.album.title;
   text.append(album);
   card.append(img, text);
@@ -302,8 +235,9 @@ function renderComparison() {
   cardContent(els.leftCard, sort.currentLeft());
   cardContent(els.rightCard, sort.currentRight());
   els.battle.textContent = sort.battle;
-  els.progressBar.value = sort.progress();
-  els.progressPct.textContent = sort.progress();
+  const progress = sort.progress();
+  els.progressBar.value = progress;
+  els.progressPct.textContent = progress;
   els.undoBtn.disabled = sort.history.length === 0;
 }
 
@@ -328,72 +262,83 @@ function setupSortPhase() {
   });
 }
 
-function buildPodiumCard({ rank, item }, place) {
+function buildTopThreeCard({ rank, item }) {
   const card = document.createElement("div");
-  card.className = `podium-card podium-card--${place}`;
-
-  const badge = document.createElement("span");
-  badge.className = "podium-card__rank";
-  badge.textContent = rank;
+  card.className = "col";
+  const panel = document.createElement("div");
+  panel.className = "card h-100 bg-dark border-secondary text-center p-3";
 
   const img = document.createElement("img");
-  img.className = "podium-card__img";
+  img.className = "card-img-top object-fit-cover mx-auto";
+  img.width = 220;
+  img.height = 220;
   img.src = item.album.cover;
   img.alt = item.album.title;
 
   const title = document.createElement("span");
-  title.className = "podium-card__title";
+  title.className = "card-title fs-6 mt-2";
   title.textContent = item.title;
 
-  card.append(badge, img, title);
+  const badge = document.createElement("span");
+  badge.className = "badge text-bg-light align-self-center";
+  badge.textContent = rank;
+
+  panel.append(img, title, badge);
 
   if (item.translation) {
     const translation = document.createElement("span");
-    translation.className = "podium-card__translation";
+    translation.className = "text-secondary small";
     translation.textContent = item.translation;
-    card.append(translation);
+    panel.append(translation);
   }
 
   const album = document.createElement("span");
-  album.className = "podium-card__album";
+  album.className = "text-secondary small";
   album.textContent = item.album.title;
-  card.append(album);
+  panel.append(album);
+  card.append(panel);
 
   return card;
 }
 
-function buildResultCell({ rank, item }) {
+function buildOtherResultCard({ rank, item }) {
   const li = document.createElement("li");
-  li.className = "result-cell";
+  li.className = "col";
+  const cell = document.createElement("div");
+  cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 p-2";
 
   const rankEl = document.createElement("span");
-  rankEl.className = "result-cell__rank";
+  rankEl.className = "fw-bold text-secondary text-center";
   rankEl.textContent = rank;
 
   const img = document.createElement("img");
-  img.className = "result-cell__img";
+  img.className = "rounded object-fit-cover flex-shrink-0";
+  img.width = 48;
+  img.height = 48;
   img.src = item.album.cover;
   img.alt = "";
   img.loading = "lazy";
 
   const text = document.createElement("div");
-  text.className = "result-cell__text";
+  text.className = "flex-grow-1 overflow-hidden";
   const title = document.createElement("span");
-  title.className = "result-cell__title";
+  title.className = "fw-semibold text-truncate d-block";
   title.textContent = item.title;
   text.append(title);
   if (item.translation) {
     const translation = document.createElement("span");
-    translation.className = "result-cell__translation";
+    translation.className = "small text-secondary text-truncate d-block";
     translation.textContent = item.translation;
     text.append(translation);
   }
   const album = document.createElement("span");
-  album.className = "result-cell__album";
+  album.className = "small text-secondary text-truncate d-block";
+  album.dataset.role = "album";
   album.textContent = item.album.title;
   text.append(album);
 
-  li.append(rankEl, img, text);
+  cell.append(rankEl, img, text);
+  li.append(cell);
   return li;
 }
 
@@ -401,97 +346,20 @@ function showResults() {
   const ranked = sort.results();
 
   els.podium.replaceChildren();
-  ranked.slice(0, 3).forEach((entry, idx) => {
-    els.podium.appendChild(buildPodiumCard(entry, idx + 1));
+  ranked.slice(0, 3).forEach((entry) => {
+    els.podium.appendChild(buildTopThreeCard(entry));
   });
 
   els.resultsList.replaceChildren();
   for (const entry of ranked.slice(3)) {
-    els.resultsList.appendChild(buildResultCell(entry));
+    els.resultsList.appendChild(buildOtherResultCard(entry));
   }
 
   showPhase("results");
 }
 
 function setupResultsPhase() {
-  els.viewToggle.addEventListener("click", (e) => {
-    const btn = e.target.closest(".view-toggle__btn");
-    if (!btn) return;
-    for (const b of els.viewToggle.querySelectorAll(".view-toggle__btn")) {
-      const active = b === btn;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-pressed", String(active));
-    }
-    els.resultsCard.dataset.view = btn.dataset.view;
-  });
-
-  els.rawTextBtn.addEventListener("click", () => {
-    const ranked = sort.results();
-    els.rawText.value = ranked.map(({ rank, item }) => `${rank}. ${fullSongTitle(item)}, ${item.album.title}`).join("\n");
-    els.rawDialog.showModal();
-  });
-  els.copyBtn.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(els.rawText.value);
-      els.copyBtn.textContent = "Copied!";
-      setTimeout(() => (els.copyBtn.textContent = "Copy"), 1500);
-    } catch {
-      els.rawText.select();
-      document.execCommand("copy");
-    }
-  });
-  els.closeDialogBtn.addEventListener("click", () => els.rawDialog.close());
   els.restartBtn.addEventListener("click", () => location.reload());
-
-  els.exportImgBtn.addEventListener("click", async () => {
-    const original = els.exportImgBtn.textContent;
-    els.exportImgBtn.disabled = true;
-    els.exportImgBtn.textContent = "Generating…";
-    let objectUrl = null;
-    try {
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const blob = await htmlToImage.toBlob(els.resultsCard, {
-        backgroundColor: "#0a0a0a",
-        pixelRatio: dpr,
-        cacheBust: true,
-      });
-      if (!blob) throw new Error("Empty image blob");
-
-      const date = new Date().toISOString().slice(0, 10);
-      const filename = `hanabie-song-ranking-${date}.png`;
-      const file = new File([blob], filename, { type: "image/png" });
-
-      // Mobile: native share sheet (Save to Photos, send to app, etc.)
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: "My HANABIE. Song Ranking" });
-          return;
-        } catch (err) {
-          if (err.name === "AbortError") return;
-          // Fall through to download fallback if share failed for another reason
-        }
-      }
-
-      // Desktop / fallback: trigger a download
-      objectUrl = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.download = filename;
-      link.href = objectUrl;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (err) {
-      console.error("Export failed:", err);
-      alert("Couldn't generate the image. Take a screenshot instead?");
-    } finally {
-      if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-      els.exportImgBtn.disabled = false;
-      els.exportImgBtn.textContent = original;
-    }
-  });
 }
 
 renderAlbumGrid();
@@ -500,9 +368,3 @@ setupSelectionPhase();
 setupSortPhase();
 setupResultsPhase();
 showPhase("select");
-
-let resizeTimer = null;
-window.addEventListener("resize", () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(updatePopoverSides, 100);
-});
