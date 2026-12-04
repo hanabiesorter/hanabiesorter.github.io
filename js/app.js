@@ -105,7 +105,7 @@ function renderAlbumGrid() {
     if (songCount > 0) albumMetadata.push(songCount === 1 ? "1 song" : `${songCount} songs`);
     if (albumMetadata.length > 0) {
       const text = document.createElement("span");
-      text.className = "d-block text-secondary small";
+      text.className = "d-block text-white small";
       text.textContent = albumMetadata.join(" · ");
       albumInfo.append(text);
     }
@@ -174,7 +174,7 @@ function setupSelectionPhase() {
     for (const b of els.sortToggle.querySelectorAll("[data-sort]")) {
       const active = b === btn;
       b.classList.toggle("btn-primary", active);
-      b.classList.toggle("btn-outline-secondary", !active);
+      b.classList.toggle("btn-outline-light", !active);
       b.setAttribute("aria-pressed", String(active));
     }
     albumSort = btn.dataset.sort;
@@ -207,7 +207,7 @@ function cardContent(card, item) {
   const img = document.createElement("img");
   img.src = item.album.cover;
   img.alt = item.album.title;
-  img.className = "card-img-top object-fit-cover mx-auto";
+  img.className = "card-img-top object-fit-contain mx-auto";
   img.width = 240;
   img.height = 240;
   const text = document.createElement("div");
@@ -217,11 +217,11 @@ function cardContent(card, item) {
   title.textContent = item.title;
   text.append(title);
   const translation = document.createElement("span");
-  translation.className = "text-secondary small";
+  translation.className = "text-white small";
   translation.textContent = item.translation || " ";
   text.append(translation);
   const album = document.createElement("span");
-  album.className = "text-secondary small";
+  album.className = "text-white small";
   album.textContent = item.album.title;
   text.append(album);
   card.append(img, text);
@@ -269,14 +269,14 @@ function buildTopThreeCard({ rank, item }) {
   panel.className = "card h-100 bg-dark border-secondary text-center p-3";
 
   const img = document.createElement("img");
-  img.className = "card-img-top object-fit-cover mx-auto";
+  img.className = "card-img-top object-fit-contain mx-auto";
   img.width = 220;
   img.height = 220;
   img.src = item.album.cover;
   img.alt = item.album.title;
 
   const title = document.createElement("span");
-  title.className = "card-title fs-6 mt-2";
+  title.className = "card-title fs-6 mt-2 text-white";
   title.textContent = item.title;
 
   const badge = document.createElement("span");
@@ -287,13 +287,13 @@ function buildTopThreeCard({ rank, item }) {
 
   if (item.translation) {
     const translation = document.createElement("span");
-    translation.className = "text-secondary small";
+    translation.className = "text-white small";
     translation.textContent = item.translation;
     panel.append(translation);
   }
 
   const album = document.createElement("span");
-  album.className = "text-secondary small";
+  album.className = "text-white small";
   album.textContent = item.album.title;
   panel.append(album);
   card.append(panel);
@@ -305,34 +305,32 @@ function buildOtherResultCard({ rank, item }) {
   const li = document.createElement("li");
   li.className = "col";
   const cell = document.createElement("div");
-  cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 p-2";
+  cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 py-1 px-2";
 
   const rankEl = document.createElement("span");
-  rankEl.className = "fw-bold text-secondary text-center";
+  rankEl.className = "fw-bold text-white text-center small";
   rankEl.textContent = rank;
 
   const img = document.createElement("img");
   img.className = "rounded object-fit-cover flex-shrink-0";
-  img.width = 48;
-  img.height = 48;
+  img.width = 36;
+  img.height = 36;
   img.src = item.album.cover;
   img.alt = "";
   img.loading = "lazy";
 
   const text = document.createElement("div");
-  text.className = "flex-grow-1 overflow-hidden";
+  text.className = "flex-grow-1 overflow-hidden d-flex flex-column justify-content-center";
   const title = document.createElement("span");
-  title.className = "fw-semibold text-truncate d-block";
+  title.className = "fw-semibold text-truncate d-block small text-white";
   title.textContent = item.title;
   text.append(title);
-  if (item.translation) {
-    const translation = document.createElement("span");
-    translation.className = "small text-secondary text-truncate d-block";
-    translation.textContent = item.translation;
-    text.append(translation);
-  }
+  const translation = document.createElement("span");
+  translation.className = "small text-white text-truncate d-block";
+  translation.textContent = item.translation || "\u00a0";
+  text.append(translation);
   const album = document.createElement("span");
-  album.className = "small text-secondary text-truncate d-block";
+  album.className = "small text-white text-truncate d-block";
   album.dataset.role = "album";
   album.textContent = item.album.title;
   text.append(album);
