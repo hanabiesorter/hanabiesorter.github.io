@@ -22,6 +22,7 @@ const els = {
   viewToggle: document.querySelector("#phase-results .btn-group"),
   sortToggle: document.getElementById("sortToggle"),
   selectionCount: document.getElementById("selectionCount"),
+  exportImgBtn: document.getElementById("exportImgBtn"),
   restartBtn: document.getElementById("restartBtn"),
 };
 
@@ -29,8 +30,10 @@ let sort = null;
 let albumSort = "desc";
 
 const SINGLES = ALBUMS.filter((a) => a.isSingle);
-const REGULAR_ALBUMS = ALBUMS.filter((a) => !a.isSingle);
+const COVERS = ALBUMS.filter((a) => a.isCover);
+const REGULAR_ALBUMS = ALBUMS.filter((a) => !a.isSingle && !a.isCover);
 const SINGLES_TILE_ID = "__singles__";
+const COVERS_TILE_ID = "__covers__";
 
 const SINGLES_TILE =
   SINGLES.length === 0
@@ -42,19 +45,29 @@ const SINGLES_TILE =
         songs: SINGLES.flatMap((s) => s.songs),
       };
 
+const COVERS_TILE =
+  COVERS.length === 0
+    ? null
+    : {
+        id: COVERS_TILE_ID,
+        title: "Covers",
+        cover: "img/bandphoto.jpg",
+        songs: COVERS.flatMap((s) => s.songs),
+      };
+
 function gridEntries() {
   const albums = albumSort === "desc" ? [...REGULAR_ALBUMS].reverse() : REGULAR_ALBUMS;
-  return SINGLES_TILE ? [...albums, SINGLES_TILE] : [...albums];
+  return [
+    ...albums,
+    ...(SINGLES_TILE ? [SINGLES_TILE] : []),
+    ...(COVERS_TILE ? [COVERS_TILE] : []),
+  ];
 }
 
 function showPhase(name) {
   els.phaseSelect.hidden = name !== "select";
   els.phaseSort.hidden = name !== "sort";
   els.phaseResults.hidden = name !== "results";
-}
-
-function fullSongTitle(item) {
-  return item.translation ? `${item.title} (${item.translation})` : item.title;
 }
 
 function renderAlbumGrid() {
@@ -70,29 +83,27 @@ function renderAlbumGrid() {
     wrap.className = "col";
 
     const card = document.createElement("div");
-    card.className = "card bg-dark border-secondary text-start";
+    card.className = "card h-100 bg-dark border-secondary text-start";
 
     const label = document.createElement("label");
-    label.className = "d-flex flex-column position-relative text-start";
+    label.className = "d-flex flex-column text-start";
 
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.name = "album";
     cb.value = entry.id;
     cb.checked = prevChecked.has(entry.id) ? prevChecked.get(entry.id) : true;
-    cb.className = "form-check-input position-absolute m-2";
+    cb.className = "visually-hidden";
     if (!cb.checked) card.classList.add("opacity-50");
 
     const img = document.createElement("img");
     img.src = entry.cover;
     img.alt = entry.title;
-    img.className = "object-fit-cover";
-    const imageRatio = document.createElement("div");
-    imageRatio.className = "ratio ratio-1x1";
-    imageRatio.appendChild(img);
+    img.style.aspectRatio = "1 / 1";
+    img.className = "card-img-top object-fit-cover";
 
     const albumInfo = document.createElement("div");
-    albumInfo.className = "p-3 text-start";
+    albumInfo.className = "card-body p-3 text-start";
 
     const albumTitle = document.createElement("span");
     albumTitle.className = "d-block text-white fw-semibold mb-1";
@@ -116,7 +127,7 @@ function renderAlbumGrid() {
       updateSelectionCount();
     });
 
-    label.append(cb, imageRatio, albumInfo);
+    label.append(cb, img, albumInfo);
     card.appendChild(label);
     wrap.appendChild(card);
 
@@ -137,6 +148,8 @@ function selectedAlbumIds() {
   for (const c of els.albumGrid.querySelectorAll('input[name="album"]:checked')) {
     if (c.value === SINGLES_TILE_ID) {
       for (const s of SINGLES) ids.add(s.id);
+    } else if (c.value === COVERS_TILE_ID) {
+      for (const c of COVERS) ids.add(c.id);
     } else {
       ids.add(c.value);
     }
@@ -207,13 +220,18 @@ function cardContent(card, item) {
   const img = document.createElement("img");
   img.src = item.album.cover;
   img.alt = item.album.title;
-  img.className = "card-img-top object-fit-contain mx-auto";
-  img.width = 240;
-  img.height = 240;
+  img.style.aspectRatio = "1 / 1";
+  img.className = "card-img-top object-fit-cover";
   const text = document.createElement("div");
   text.className = "card-body d-flex flex-column gap-1 text-center";
+  text.style.minHeight = "7rem";
   const title = document.createElement("span");
   title.className = "card-title fs-5 text-white";
+  title.style.minHeight = "3rem";
+  title.style.display = "-webkit-box";
+  title.style.webkitLineClamp = "2";
+  title.style.webkitBoxOrient = "vertical";
+  title.style.overflow = "hidden";
   title.textContent = item.title;
   text.append(title);
   const translation = document.createElement("span");
@@ -266,46 +284,39 @@ function buildTopThreeCard({ rank, item }) {
   const card = document.createElement("div");
   card.className = "col";
   const panel = document.createElement("div");
-  panel.className = "card h-100 bg-dark border-secondary text-center p-3";
-
+  panel.className = "card h-100 bg-dark border-secondary text-center";
   const img = document.createElement("img");
-  img.className = "card-img-top object-fit-contain mx-auto";
-  img.width = 220;
-  img.height = 220;
+  img.className = "card-img-top object-fit-cover";
   img.src = item.album.cover;
   img.alt = item.album.title;
-
-  const title = document.createElement("span");
-  title.className = "card-title fs-6 mt-2 text-white";
-  title.textContent = item.title;
-
+  const body = document.createElement("div");
+  body.className = "card-body d-flex flex-column align-items-center gap-1 px-1 py-2";
   const badge = document.createElement("span");
-  badge.className = "badge text-bg-light align-self-center";
+  badge.className = "badge text-bg-light mb-1";
   badge.textContent = rank;
-
-  panel.append(img, title, badge);
-
+  const title = document.createElement("span");
+  title.className = "card-title fs-6 mb-0 text-white";
+  title.textContent = item.title;
+  body.append(badge, title);
   if (item.translation) {
     const translation = document.createElement("span");
     translation.className = "text-white small";
     translation.textContent = item.translation;
-    panel.append(translation);
+    body.append(translation);
   }
-
   const album = document.createElement("span");
   album.className = "text-white small";
   album.textContent = item.album.title;
-  panel.append(album);
+  body.append(album);
+  panel.append(img, body);
   card.append(panel);
-
   return card;
 }
-
 function buildOtherResultCard({ rank, item }) {
   const li = document.createElement("li");
   li.className = "col";
   const cell = document.createElement("div");
-  cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 py-1 px-2";
+  cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 py-1 px-0";
 
   const rankEl = document.createElement("span");
   rankEl.className = "fw-bold text-white text-center small";
