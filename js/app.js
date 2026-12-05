@@ -22,7 +22,6 @@ const els = {
   viewToggle: document.querySelector("#phase-results .btn-group"),
   sortToggle: document.getElementById("sortToggle"),
   selectionCount: document.getElementById("selectionCount"),
-  exportImgBtn: document.getElementById("exportImgBtn"),
   restartBtn: document.getElementById("restartBtn"),
 };
 
@@ -319,19 +318,20 @@ function buildOtherResultCard({ rank, item }) {
   cell.className = "card card-body bg-dark border-secondary h-100 d-flex flex-row align-items-center gap-2 py-1 px-0";
 
   const rankEl = document.createElement("span");
-  rankEl.className = "fw-bold text-white text-center small";
+  rankEl.className = "fw-bold text-white text-center small ms-1";
   rankEl.textContent = rank;
 
   const img = document.createElement("img");
   img.className = "rounded object-fit-cover flex-shrink-0";
-  img.width = 36;
-  img.height = 36;
+  img.width = 44;
+  img.height = 44;
   img.src = item.album.cover;
   img.alt = "";
   img.loading = "lazy";
 
   const text = document.createElement("div");
   text.className = "flex-grow-1 overflow-hidden d-flex flex-column justify-content-center";
+  text.style.fontSize = "0.75rem";
   const title = document.createElement("span");
   title.className = "fw-semibold text-truncate d-block small text-white";
   title.textContent = item.title;
